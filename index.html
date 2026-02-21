@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VaxCare" />
+  <title>VaxCare 💉</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #E0F2FE 0%, #F0FDF4 50%, #FFF7ED 100%); min-height: 100vh; }
+    input, select, textarea, button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 0; }
+
+    .header { background: linear-gradient(135deg, #0EA5E9 0%, #6366F1 100%); padding: 50px 20px 28px; position: relative; overflow: hidden; }
+    .header::before { content:''; position:absolute; top:-20px; right:-20px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.1); }
+    .header::after  { content:''; position:absolute; bottom:-30px; left:60px; width:80px; height:80px; border-radius:50%; background:rgba(255,255,255,0.08); }
+
+    .header-row { display:flex; justify-content:space-between; align-items:center; }
+    .header-sub  { color:rgba(255,255,255,0.85); font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; }
+    .header-title{ color:#fff; font-size:26px; font-weight:900; margin-top:4px; }
+    .btn-add { background:#fff; color:#0EA5E9; border:none; border-radius:14px; padding:10px 18px; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.15); }
+
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:18px; }
+    .stat-card { border-radius:12px; padding:10px 4px; text-align:center; cursor:pointer; border:2px solid transparent; transition:border 0.2s; }
+    .stat-card.active { border-color:rgba(255,255,255,0.7); }
+    .stat-num  { font-size:22px; font-weight:900; }
+    .stat-lbl  { color:rgba(255,255,255,0.8); font-size:11px; font-weight:600; }
+
+    .search-wrap { padding:14px 20px 6px; }
+    .search-box  { background:#fff; border-radius:14px; padding:10px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+    .search-box input { border:none; outline:none; flex:1; font-size:15px; color:#1e293b; background:transparent; }
+    .search-clear { cursor:pointer; color:#94a3b8; font-size:16px; }
+
+    .list { padding:8px 20px 100px; }
+    .empty { text-align:center; padding:60px 20px; color:#94a3b8; }
+    .empty-icon { font-size:56px; }
+    .empty-title { font-weight:700; font-size:18px; margin-top:12px; }
+    .empty-sub   { font-size:14px; margin-top:6px; }
+
+    .card { background:#fff; border-radius:16px; padding:14px 16px; margin-bottom:12px; box-shadow:0 2px 12px rgba(0,0,0,0.07); cursor:pointer; border-left:4px solid #ccc; transition:transform 0.15s, box-shadow 0.15s; }
+    .card:active { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.12); }
+    .card-row { display:flex; justify-content:space-between; align-items:flex-start; }
+    .card-info { flex:1; }
+    .card-top  { display:flex; align-items:center; gap:10px; }
+    .avatar    { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#0EA5E9,#6366F1); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:17px; flex-shrink:0; }
+    .card-name { font-weight:800; font-size:16px; color:#1e293b; }
+    .card-phone{ font-size:12px; color:#64748b; }
+    .tags { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+    .tag { border-radius:8px; padding:3px 8px; font-size:12px; font-weight:700; }
+    .tag-blue  { background:#EFF6FF; color:#3B82F6; }
+    .btn-wa { background:#22C55E; color:#fff; border:none; border-radius:12px; padding:10px 13px; font-size:20px; cursor:pointer; flex-shrink:0; box-shadow:0 2px 8px rgba(34,197,94,0.35); margin-left:10px; }
+
+    /* Bottom sheets */
+    .overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; display:flex; align-items:flex-end; }
+    .sheet   { background:#fff; border-radius:24px 24px 0 0; padding:20px 20px 44px; width:100%; max-height:92vh; overflow-y:auto; }
+    .sheet-handle { width:40px; height:4px; background:#E2E8F0; border-radius:2px; margin:0 auto 18px; }
+    .sheet-title  { font-size:22px; font-weight:900; color:#1e293b; margin-bottom:20px; }
+
+    .detail-avatar { width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,#0EA5E9,#6366F1); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:24px; }
+    .detail-row  { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #F1F5F9; }
+    .detail-key  { color:#64748b; font-weight:600; font-size:14px; }
+    .detail-val  { color:#1e293b; font-weight:700; font-size:14px; text-align:right; max-width:60%; }
+
+    .btn-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+    .btn-green  { background:#22C55E; color:#fff; border:none; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+    .btn-red    { background:#EF4444; color:#fff; border:none; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+    .btn-blue   { background:#0EA5E9; color:#fff; border:none; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+    .btn-purple { background:#6366F1; color:#fff; border:none; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+    .btn-ghost  { background:#F8FAFC; color:#475569; border:1px solid #E2E8F0; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+    .btn-ghost-red { background:#FFF1F2; color:#BE123C; border:1px solid #FECDD3; border-radius:14px; padding:12px; font-weight:800; font-size:13px; cursor:pointer; }
+
+    /* Form */
+    .form-label { display:block; font-weight:700; color:#475569; font-size:13px; margin-bottom:6px; }
+    .form-input { width:100%; border:1.5px solid #E2E8F0; border-radius:12px; padding:12px 14px; font-size:15px; outline:none; color:#1e293b; background:#fff; margin-bottom:14px; font-family:inherit; }
+    .form-input:focus { border-color:#0EA5E9; }
+    textarea.form-input { resize:none; }
+    .btn-save { background:linear-gradient(135deg,#0EA5E9,#6366F1); color:#fff; border:none; border-radius:14px; padding:14px; font-weight:800; font-size:15px; cursor:pointer; width:100%; }
+    .form-btn-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .btn-cancel { background:#F8FAFC; color:#475569; border:1px solid #E2E8F0; border-radius:14px; padding:14px; font-weight:800; font-size:15px; cursor:pointer; }
+
+    /* Confirm dialog */
+    .dialog-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .dialog { background:#fff; border-radius:20px; padding:24px; max-width:320px; width:100%; text-align:center; }
+    .dialog-icon  { font-size:44px; }
+    .dialog-title { font-size:20px; font-weight:900; color:#1e293b; margin:12px 0 8px; }
+    .dialog-sub   { color:#64748b; font-size:14px; margin-bottom:20px; }
+    .dialog-btns  { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+    /* Bottom nav */
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #E2E8F0; display:flex; z-index:50; box-shadow:0 -4px 16px rgba(0,0,0,0.07); padding-bottom:env(safe-area-inset-bottom,0); }
+    .nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; padding:10px 4px 8px; cursor:pointer; border:none; background:transparent; color:#94a3b8; font-size:11px; font-weight:700; gap:3px; transition:color 0.2s; }
+    .nav-btn.active { color:#0EA5E9; }
+    .nav-icon { font-size:22px; }
+
+    /* Backup sheet */
+    .backup-option { display:flex; align-items:center; gap:14px; padding:16px; background:#F8FAFC; border-radius:16px; margin-bottom:12px; cursor:pointer; border:1.5px solid #E2E8F0; transition:border-color 0.2s; }
+    .backup-option:active { border-color:#0EA5E9; }
+    .backup-icon { font-size:32px; flex-shrink:0; }
+    .backup-title { font-weight:800; color:#1e293b; font-size:15px; }
+    .backup-sub   { font-weight:600; color:#64748b; font-size:12px; margin-top:2px; }
+    .backup-arrow { margin-left:auto; color:#CBD5E1; font-size:18px; }
+    .import-hidden { display:none; }
+    .backup-divider { text-align:center; color:#94a3b8; font-size:12px; font-weight:700; margin:16px 0; letter-spacing:1px; text-transform:uppercase; }
+
+    /* Toast */
+    .toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); color:#fff; border-radius:14px; padding:12px 20px; font-weight:700; font-size:14px; z-index:300; box-shadow:0 8px 24px rgba(0,0,0,0.2); white-space:nowrap; animation:fadeup 0.3s ease; }
+    @keyframes fadeup { from { opacity:0; transform:translateX(-50%) translateY(10px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+  </style>
+</head>
+<body>
+
+<!-- APP ROOT -->
+<div id="app"></div>
+
+<script>
+const VACCINES = [
+  "BCG","Hepatitis B","OPV","DPT","Hib","PCV","Rotavirus",
+  "MMR","Varicella","Typhoid","Hepatitis A","HPV","Influenza",
+  "COVID-19 (Primary)","COVID-19 (Booster)","Meningococcal","Rabies","Yellow Fever"
+];
+
+const STATUS_STYLE = {
+  pending:   { bg:"#FFF7ED", text:"#C2410C", badge:"#FDBA74", label:"⏳ Pending" },
+  completed: { bg:"#F0FDF4", text:"#15803D", badge:"#86EFAC", label:"✅ Done" },
+  overdue:   { bg:"#FFF1F2", text:"#BE123C", badge:"#FDA4AF", label:"⚠️ Overdue" },
+};
+
+/* ── State ── */
+let state = {
+  patients: JSON.parse(localStorage.getItem("vax_pts") || "[]"),
+  filter: "all",
+  search: "",
+  showForm: false,
+  editId: null,
+  form: emptyForm(),
+  selectedId: null,
+  confirmDeleteId: null,
+  toast: null,
+  toastTimer: null,
+  tab: "patients",   // "patients" | "backup"
+};
+
+function emptyForm() {
+  return { name:"", phone:"", dob:"", vaccine:VACCINES[0], dueDate:"", notes:"" };
+}
+
+function save() {
+  localStorage.setItem("vax_pts", JSON.stringify(state.patients));
+}
+
+function getStatus(pt) {
+  if (pt.status === "completed") return "completed";
+  if (!pt.dueDate) return "pending";
+  const due = new Date(pt.dueDate); due.setHours(0,0,0,0);
+  const today = new Date(); today.setHours(0,0,0,0);
+  return due < today ? "overdue" : "pending";
+}
+
+function formatDate(d) {
+  if (!d) return "—";
+  return new Date(d).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" });
+}
+
+function showToast(msg, type="success") {
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toast = { msg, type };
+  render();
+  state.toastTimer = setTimeout(() => { state.toast = null; render(); }, 3000);
+}
+
+function sendWhatsApp(pt, msgType) {
+  const date = formatDate(pt.dueDate);
+  const msgs = {
+    reminder: `Hello ${pt.name}! 💉 This is a reminder from your doctor that your *${pt.vaccine}* vaccination is due on *${date}*. Please visit the clinic on time. Stay healthy! 🌟`,
+    overdue:  `Hello ${pt.name}! ⚠️ Your *${pt.vaccine}* vaccination was due on *${date}*. Please contact us to reschedule at the earliest. Your health is important to us! 🏥`,
+    complete: `Hello ${pt.name}! ✅ Thank you for completing your *${pt.vaccine}* vaccination. Stay healthy! 💪`,
+  };
+  const ph = pt.phone.replace(/\D/g,"");
+  const waph = ph.startsWith("91") ? ph : "91"+ph;
+  window.open("https://wa.me/"+waph+"?text="+encodeURIComponent(msgs[msgType]), "_blank");
+  showToast("Opening WhatsApp…");
+}
+
+/* ── Counts ── */
+function getCounts() {
+  const all = state.patients;
+  return {
+    all: all.length,
+    pending:   all.filter(p => getStatus(p)==="pending").length,
+    overdue:   all.filter(p => getStatus(p)==="overdue").length,
+    completed: all.filter(p => getStatus(p)==="completed").length,
+  };
+}
+
+/* ── Filtered list ── */
+function getFiltered() {
+  const q = state.search.toLowerCase();
+  return state.patients
+    .filter(pt => {
+      const ok = pt.name.toLowerCase().includes(q) || pt.phone.includes(q) || pt.vaccine.toLowerCase().includes(q);
+      const st = getStatus(pt);
+      return ok && (state.filter==="all" || st===state.filter);
+    })
+    .sort((a,b) => new Date(a.dueDate)-new Date(b.dueDate));
+}
+
+/* ── Render helpers ── */
+function el(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    Object.entries(attrs).forEach(([k,v]) => {
+      if (k==="class") e.className = v;
+      else if (k==="style" && typeof v==="object") Object.assign(e.style, v);
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else e.setAttribute(k, v);
+    });
+  }
+  children.flat().forEach(c => {
+    if (c == null) return;
+    e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  });
+  return e;
+}
+
+function div(cls, ...children) { return el("div", {class:cls}, ...children); }
+function btn(cls, text, onclick) { return el("button", {class:cls, onClick:onclick}, text); }
+function span(cls, text) { return el("span", {class:cls}, text); }
+
+/* ── Components ── */
+function renderHeader() {
+  const counts = getCounts();
+  const stats = [
+    { label:"Total",   key:"all",       color:"#fff",    bg:"rgba(255,255,255,0.2)" },
+    { label:"Pending", key:"pending",   color:"#FDE68A", bg:"rgba(253,230,138,0.2)" },
+    { label:"Overdue", key:"overdue",   color:"#FDA4AF", bg:"rgba(253,164,175,0.2)" },
+    { label:"Done",    key:"completed", color:"#86EFAC", bg:"rgba(134,239,172,0.2)" },
+  ];
+
+  const statCards = el("div", {class:"stats"},
+    ...stats.map(s => {
+      const card = el("div", {
+        class: "stat-card" + (state.filter===s.key ? " active" : ""),
+        style: { background: s.bg },
+        onClick: () => { state.filter = s.key; render(); }
+      },
+        el("div", {class:"stat-num", style:{color:s.color}}, String(counts[s.key])),
+        el("div", {class:"stat-lbl"}, s.label)
+      );
+      return card;
+    })
+  );
+
+  const addBtn = el("button", {class:"btn-add", onClick:() => { state.form=emptyForm(); state.editId=null; state.showForm=true; render(); }}, "＋ Add Patient");
+
+  return el("div", {class:"header"},
+    el("div", {class:"header-row"},
+      el("div", {},
+        el("div", {class:"header-sub"}, "Doctor Dashboard"),
+        el("div", {class:"header-title"}, "VaxCare 💉")
+      ),
+      addBtn
+    ),
+    statCards
+  );
+}
+
+function renderSearch() {
+  const inp = el("input", {type:"text", placeholder:"Search patients, vaccines…", value:state.search});
+  inp.addEventListener("input", e => { state.search = e.target.value; render(); });
+
+  const clearBtn = state.search
+    ? el("span", {class:"search-clear", onClick:()=>{ state.search=""; render(); }}, "✕")
+    : null;
+
+  return div("search-wrap",
+    div("search-box",
+      el("span", {style:{fontSize:"18px"}}, "🔍"),
+      inp,
+      clearBtn
+    )
+  );
+}
+
+function renderList() {
+  const items = getFiltered();
+  if (items.length === 0) {
+    return div("list",
+      div("empty",
+        div("empty-icon","🏥"),
+        div("empty-title","No patients found"),
+        div("empty-sub","Add a patient to get started")
+      )
+    );
+  }
+
+  return div("list",
+    ...items.map(pt => {
+      const status = getStatus(pt);
+      const s = STATUS_STYLE[status];
+      const card = el("div",
+        { class:"card", style:{borderLeftColor: s.badge}, onClick:()=>{ state.selectedId=pt.id; render(); } },
+        div("card-row",
+          div("card-info",
+            div("card-top",
+              el("div", {class:"avatar"}, pt.name[0].toUpperCase()),
+              el("div", {},
+                div("card-name", pt.name),
+                div("card-phone", "📞 "+pt.phone)
+              )
+            ),
+            div("tags",
+              el("span", {class:"tag tag-blue"}, "💉 "+pt.vaccine),
+              el("span", {class:"tag", style:{background:s.bg, color:s.text}}, "📅 "+formatDate(pt.dueDate)),
+              el("span", {class:"tag", style:{background:s.bg, color:s.text}}, s.label)
+            )
+          ),
+          el("button", {
+            class:"btn-wa",
+            onClick: e => { e.stopPropagation(); sendWhatsApp(pt, status==="overdue"?"overdue":status==="completed"?"complete":"reminder"); }
+          }, "📲")
+        )
+      );
+      return card;
+    })
+  );
+}
+
+function renderDetail() {
+  const pt = state.patients.find(p => p.id === state.selectedId);
+  if (!pt) return null;
+  const status = getStatus(pt);
+  const s = STATUS_STYLE[status];
+
+  const rows = [
+    ["💉 Vaccine", pt.vaccine],
+    ["📅 Due Date", formatDate(pt.dueDate)],
+    ["🎂 Date of Birth", formatDate(pt.dob)],
+    ["📋 Status", status==="completed"?"✅ Completed":status==="overdue"?"⚠️ Overdue":"⏳ Pending"],
+    ...(pt.notes ? [["📝 Notes", pt.notes]] : []),
+    ...(pt.completedAt ? [["✅ Completed On", formatDate(pt.completedAt)]] : []),
+  ];
+
+  const btnsEl = div("btn-grid",
+    el("button",{class:"btn-green",onClick:()=>sendWhatsApp(pt,"reminder")},"📲 Reminder"),
+    ...(status==="overdue" ? [el("button",{class:"btn-red",onClick:()=>sendWhatsApp(pt,"overdue")},"⚠️ Overdue Alert")] : []),
+    ...(status!=="completed" ? [el("button",{class:"btn-blue",onClick:()=>{
+      state.patients = state.patients.map(p => p.id===pt.id ? {...p, status:"completed", completedAt:new Date().toISOString()} : p);
+      save(); state.selectedId=null; showToast("Marked as completed!"); render();
+    }},"✅ Mark Done")] : []),
+    ...(status==="completed" ? [el("button",{class:"btn-purple",onClick:()=>sendWhatsApp(pt,"complete")},"🎉 Congrats Msg")] : []),
+    el("button",{class:"btn-ghost",onClick:()=>{
+      state.form={name:pt.name,phone:pt.phone,dob:pt.dob||"",vaccine:pt.vaccine,dueDate:pt.dueDate,notes:pt.notes||""};
+      state.editId=pt.id; state.showForm=true; state.selectedId=null; render();
+    }},"✏️ Edit"),
+    el("button",{class:"btn-ghost-red",onClick:()=>{ state.confirmDeleteId=pt.id; render(); }},"🗑️ Delete")
+  );
+
+  const overlay = div("overlay");
+  overlay.addEventListener("click", ()=>{ state.selectedId=null; render(); });
+
+  const sheet = div("sheet");
+  sheet.addEventListener("click", e=>e.stopPropagation());
+  sheet.appendChild(div("sheet-handle"));
+  sheet.appendChild(
+    el("div",{style:{display:"flex",alignItems:"center",gap:"14px",marginBottom:"20px"}},
+      el("div",{class:"detail-avatar"}, pt.name[0].toUpperCase()),
+      el("div",{},
+        el("div",{style:{fontWeight:900,fontSize:"22px",color:"#1e293b"}},pt.name),
+        el("div",{style:{color:"#64748b",fontSize:"14px"}},pt.phone)
+      )
+    )
+  );
+  rows.forEach(([k,v]) => {
+    sheet.appendChild(
+      div("detail-row",
+        span("detail-key",k),
+        span("detail-val",v)
+      )
+    );
+  });
+  sheet.appendChild(btnsEl);
+  overlay.appendChild(sheet);
+  return overlay;
+}
+
+function renderForm() {
+  const overlay = div("overlay");
+  overlay.addEventListener("click",()=>{ state.showForm=false; state.editId=null; render(); });
+  const sheet = div("sheet");
+  sheet.addEventListener("click",e=>e.stopPropagation());
+  sheet.appendChild(div("sheet-handle"));
+  sheet.appendChild(el("div",{class:"sheet-title"}, state.editId?"Edit Patient":"Add New Patient"));
+
+  const fields = [
+    {label:"Patient Name *",        key:"name",    type:"text",  ph:"Full name"},
+    {label:"WhatsApp Number *",      key:"phone",   type:"tel",   ph:"10-digit mobile number"},
+    {label:"Date of Birth",          key:"dob",     type:"date",  ph:""},
+    {label:"Vaccination Due Date *", key:"dueDate", type:"date",  ph:""},
+  ];
+
+  fields.forEach(f => {
+    const label = el("label",{class:"form-label"},f.label);
+    const inp = el("input",{type:f.type,class:"form-input",placeholder:f.ph,value:state.form[f.key]});
+    inp.addEventListener("input",e=>{ state.form[f.key]=e.target.value; });
+    sheet.appendChild(label);
+    sheet.appendChild(inp);
+  });
+
+  // Vaccine select
+  const vaccLabel = el("label",{class:"form-label"},"Vaccine *");
+  const sel = el("select",{class:"form-input"},
+    ...VACCINES.map(v => {
+      const o = el("option",{value:v},v);
+      if (v===state.form.vaccine) o.selected=true;
+      return o;
+    })
+  );
+  sel.addEventListener("change",e=>{ state.form.vaccine=e.target.value; });
+  sheet.appendChild(vaccLabel);
+  sheet.appendChild(sel);
+
+  // Notes
+  const notesLabel = el("label",{class:"form-label"},"Notes");
+  const ta = el("textarea",{class:"form-input",rows:"3",placeholder:"Any special instructions…"});
+  ta.value = state.form.notes;
+  ta.addEventListener("input",e=>{ state.form.notes=e.target.value; });
+  sheet.appendChild(notesLabel);
+  sheet.appendChild(ta);
+
+  // Buttons
+  const btnRow = div("form-btn-row",
+    el("button",{class:"btn-cancel",onClick:()=>{ state.showForm=false; state.editId=null; render(); }},"Cancel"),
+    el("button",{class:"btn-save",onClick:()=>{
+      if (!state.form.name.trim()||!state.form.phone.trim()||!state.form.dueDate) {
+        showToast("Please fill all required fields","error"); return;
+      }
+      if (state.editId) {
+        state.patients = state.patients.map(p => p.id===state.editId ? {...p,...state.form} : p);
+        showToast("Patient updated!");
+      } else {
+        state.patients.push({...state.form, id:Date.now(), status:"pending", createdAt:new Date().toISOString()});
+        showToast("Patient added!");
+      }
+      save(); state.showForm=false; state.editId=null; render();
+    }}, state.editId?"Update Patient":"Add Patient")
+  );
+  sheet.appendChild(btnRow);
+  overlay.appendChild(sheet);
+  return overlay;
+}
+
+function renderConfirm() {
+  const overlay = div("dialog-overlay");
+  overlay.addEventListener("click",()=>{ state.confirmDeleteId=null; render(); });
+  const dialog = div("dialog");
+  dialog.addEventListener("click",e=>e.stopPropagation());
+  dialog.appendChild(div("dialog-icon","🗑️"));
+  dialog.appendChild(div("dialog-title","Delete Patient?"));
+  dialog.appendChild(div("dialog-sub","This action cannot be undone."));
+  dialog.appendChild(
+    div("dialog-btns",
+      el("button",{class:"btn-ghost",onClick:()=>{ state.confirmDeleteId=null; render(); }},"Cancel"),
+      el("button",{class:"btn-red",onClick:()=>{
+        const id = state.confirmDeleteId;
+        state.patients = state.patients.filter(p=>p.id!==id);
+        if (state.selectedId===id) state.selectedId=null;
+        state.confirmDeleteId=null;
+        save(); showToast("Deleted successfully"); render();
+      }},"Delete")
+    )
+  );
+  overlay.appendChild(dialog);
+  return overlay;
+}
+
+function renderToast() {
+  if (!state.toast) return null;
+  const t = el("div",{
+    class:"toast",
+    style:{background: state.toast.type==="error"?"#EF4444":"#1e293b"}
+  }, (state.toast.type==="error"?"❌ ":"✅ ")+state.toast.msg);
+  return t;
+}
+
+/* ── Backup / Export / Import ── */
+function exportJSON() {
+  const data = JSON.stringify(state.patients, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = "VaxCare_Backup_"+date+".json";
+  a.click(); URL.revokeObjectURL(url);
+  showToast("Backup downloaded!");
+}
+
+function exportCSV() {
+  const headers = ["Name","Phone","Date of Birth","Vaccine","Due Date","Status","Notes","Completed On"];
+  const rows = state.patients.map(pt => [
+    pt.name, pt.phone, pt.dob||"", pt.vaccine, pt.dueDate,
+    getStatus(pt), pt.notes||"", pt.completedAt ? pt.completedAt.slice(0,10) : ""
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = "VaxCare_Patients_"+date+".csv";
+  a.click(); URL.revokeObjectURL(url);
+  showToast("CSV exported!");
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error();
+      // Merge: skip duplicates by id
+      const existingIds = new Set(state.patients.map(p => p.id));
+      const newOnes = data.filter(p => p.id && p.name && !existingIds.has(p.id));
+      state.patients = [...state.patients, ...newOnes];
+      save(); showToast(`Imported ${newOnes.length} patient(s)!`); render();
+    } catch {
+      showToast("Invalid backup file", "error");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderBackup() {
+  const wrap = el("div", {style:{padding:"16px 20px 100px"}});
+
+  // Info banner
+  const banner = el("div", {style:{background:"linear-gradient(135deg,#EFF6FF,#F0FDF4)", border:"1.5px solid #BFDBFE", borderRadius:16, padding:"14px 16px", marginBottom:20, display:"flex", gap:12, alignItems:"flex-start"}},
+    el("div",{style:{fontSize:24}},"💡"),
+    el("div",{},
+      el("div",{style:{fontWeight:800,color:"#1e293b",fontSize:14}},"Why backup?"),
+      el("div",{style:{color:"#475569",fontSize:13,marginTop:4,lineHeight:1.5}},
+        "Your data is saved on this device only. Backup regularly to avoid losing data if browser cache is cleared or you switch devices."
+      )
+    )
+  );
+  wrap.appendChild(banner);
+
+  // Export JSON
+  const optJSON = el("div",{class:"backup-option",onClick:exportJSON},
+    el("div",{class:"backup-icon"},"📦"),
+    el("div",{},
+      el("div",{class:"backup-title"},"Export Backup (JSON)"),
+      el("div",{class:"backup-sub"},"Full backup — restores all patient data")
+    ),
+    el("div",{class:"backup-arrow"},"›")
+  );
+  wrap.appendChild(optJSON);
+
+  // Export CSV
+  const optCSV = el("div",{class:"backup-option",onClick:exportCSV},
+    el("div",{class:"backup-icon"},"📊"),
+    el("div",{},
+      el("div",{class:"backup-title"},"Export as CSV"),
+      el("div",{class:"backup-sub"},"Open in Excel, Google Sheets, Numbers")
+    ),
+    el("div",{class:"backup-arrow"},"›")
+  );
+  wrap.appendChild(optCSV);
+
+  // Divider
+  wrap.appendChild(el("div",{class:"backup-divider"},"── Restore ──"));
+
+  // Import JSON
+  const fileInput = el("input",{type:"file",accept:".json",class:"import-hidden"});
+  fileInput.addEventListener("change", e => { if (e.target.files[0]) importJSON(e.target.files[0]); });
+  const optImport = el("div",{class:"backup-option",onClick:()=>fileInput.click()},
+    el("div",{class:"backup-icon"},"📥"),
+    el("div",{},
+      el("div",{class:"backup-title"},"Import Backup (JSON)"),
+      el("div",{class:"backup-sub"},"Restore from a previous backup file")
+    ),
+    el("div",{class:"backup-arrow"},"›")
+  );
+  wrap.appendChild(fileInput);
+  wrap.appendChild(optImport);
+
+  // Stats
+  const statsBox = el("div",{style:{background:"#F8FAFC",border:"1.5px solid #E2E8F0",borderRadius:16,padding:"14px 16px",marginTop:20}},
+    el("div",{style:{fontWeight:800,color:"#1e293b",fontSize:14,marginBottom:10}},"📋 Current Data"),
+    el("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+      ...["Total Patients","Pending","Overdue","Completed"].map((label,i) => {
+        const vals = [state.patients.length, state.patients.filter(p=>getStatus(p)==="pending").length, state.patients.filter(p=>getStatus(p)==="overdue").length, state.patients.filter(p=>getStatus(p)==="completed").length];
+        return el("div",{style:{background:"#fff",borderRadius:12,padding:"10px",textAlign:"center",border:"1px solid #E2E8F0"}},
+          el("div",{style:{fontSize:20,fontWeight:900,color:"#0EA5E9"}},String(vals[i])),
+          el("div",{style:{fontSize:11,color:"#64748b",fontWeight:600}},label)
+        );
+      })
+    )
+  );
+  wrap.appendChild(statsBox);
+  return wrap;
+}
+
+function renderBottomNav() {
+  const tabs = [
+    {key:"patients", icon:"🏥", label:"Patients"},
+    {key:"backup",   icon:"💾", label:"Backup"},
+  ];
+  return el("div",{class:"bottom-nav"},
+    ...tabs.map(t =>
+      el("button",{class:"nav-btn"+(state.tab===t.key?" active":""),onClick:()=>{ state.tab=t.key; render(); }},
+        el("div",{class:"nav-icon"},t.icon),
+        t.label
+      )
+    )
+  );
+}
+
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  app.appendChild(renderHeader());
+  if (state.tab === "patients") {
+    app.appendChild(renderSearch());
+    app.appendChild(renderList());
+    if (state.selectedId)       app.appendChild(renderDetail());
+    if (state.showForm)         app.appendChild(renderForm());
+    if (state.confirmDeleteId)  app.appendChild(renderConfirm());
+  } else {
+    app.appendChild(renderBackup());
+  }
+  app.appendChild(renderBottomNav());
+  const toast = renderToast();
+  if (toast) app.appendChild(toast);
+}
+
+render();
+</script>
+</body>
+</html>
